@@ -1,0 +1,9 @@
+[workspace]
+members = ["programs/leveraged-position"]
+resolver = "2"
+
+[workspace.dependencies]
+anchor-lang  = "0.31.1"
+anchor-spl   = { version = "0.31.1", features = ["token", "token_2022", "associated_token"] }
+solana-program = "1.18.26"
+pyth-solana-receiver-sdk = "0.8.0"
