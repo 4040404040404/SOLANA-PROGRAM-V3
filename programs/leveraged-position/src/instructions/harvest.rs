@@ -287,10 +287,10 @@ pub fn harvest_handler(ctx: Context<HarvestSurplus>, params: HarvestSurplusParam
 
     // ── 7. Snapshot collateral value for event ────────────────────────────
     let collateral_value_at_harvest = ((position.target_token_amount as u128)
-        .checked_mul(price_scaled as u128)
-        .ok_or(error!(ProtocolError::MathOverflow))?
-        .checked_div(10u128.pow(params.target_decimals))
-        .ok_or(error!(ProtocolError::DivisionByZero))?) as u64;
+.checked_mul(price_scaled as u128)
+.ok_or(error!(ProtocolError::MathOverflow))?
+.checked_div(10u128.pow(params.target_decimals))
+.ok_or(error!(ProtocolError::DivisionByZero))? as u64
 
     // ── 8. Update position ────────────────────────────────────────────────
     {
