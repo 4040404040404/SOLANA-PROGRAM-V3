@@ -76,7 +76,7 @@ async function loadProgram(connection: Connection, keypair: Keypair): Promise<Pr
   }
 
   const idl = JSON.parse(fs.readFileSync(idlPath, "utf-8"));
-  return new Program(idl, PROGRAM_ID, provider);
+  return new Program(idl, provider);
 }
 
 // ── Health factor calculation (mirrors on-chain math.rs) ────────────────────
@@ -306,7 +306,7 @@ async function executeLiquidation(
       computeUnitPriceMicroLamports: PRIORITY_FEE,
       computeUnitLimitMultiple:      1.3,
       addressLookupTableAccounts:    altAccounts,
-    });
+    } as any);
 
     for (const { tx } of versionedTxs) {
       const sig = await connection.sendTransaction(tx, {

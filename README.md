@@ -57,8 +57,10 @@ leveraged-position-protocol/
 │           └── instructions/
 │               ├── initialize.rs   — initialize_protocol
 │               ├── admin.rs        — update_config, set_paused
+│               ├── create_token.rs — create_token, mint_token
 │               ├── liquidity.rs    — deposit_liquidity, withdraw_liquidity
 │               ├── position.rs     — open_position, record_swap_output, close_position
+│               ├── harvest.rs      — harvest_surplus, update_harvest_config
 │               └── liquidation.rs  — liquidate_position
 ├── app/
 │   ├── src/
@@ -68,12 +70,16 @@ leveraged-position-protocol/
 │   │   │   ├── jupiter.ts          — quote + swap instruction fetcher
 │   │   │   └── pyth.ts             — Hermes client + price validation
 │   │   └── instructions/
+│   │       ├── createToken.ts      — token mint & ATA creation helpers
 │   │       ├── openPosition.ts     — full open position tx builder
-│   │       └── closePosition.ts    — full close position tx builder
+│   │       ├── closePosition.ts    — full close position tx builder
+│   │       └── harvestSurplus.ts   — surplus harvest tx builder
 │   └── scripts/
+│       ├── createToken.ts          — devnet CLI token creator tool
 │       └── keeper.ts               — production liquidation keeper bot
 ├── tests/
-│   └── leveraged-position.ts       — integration tests (localnet)
+│   ├── leveraged-position.ts       — integration tests (localnet)
+│   └── create-token.ts             — create/mint token instruction tests
 ├── .github/workflows/ci.yml        — CI: build, lint, test
 ├── Anchor.toml
 ├── Cargo.toml
@@ -385,6 +391,36 @@ Prices with `conf/price > 1%` (100 bps) are rejected. During high volatility, Py
 4. **Integer overflow** — all arithmetic uses `checked_add`, `checked_mul`, `checked_sub`, `checked_div` with explicit error propagation.
 5. **Protocol pause** — admin can halt all new positions immediately in an emergency.
 6. **Upgrade authority** — transfer to a multisig (Squads) before mainnet launch.
+
+---
+
+## Creating & Minting Tokens (Devnet CLI & Anchor On-Chain Instruction)
+
+The protocol program includes on-chain Anchor instructions (`create_token` and `mint_token`) for initializing new SPL Token mints, creating Associated Token Accounts (ATAs), and minting initial or additional token supply.
+
+### On-Chain Anchor Instruction
+
+```rust
+pub fn create_token(
+    ctx: Context<CreateToken>,
+    params: CreateTokenParams,
+) -> Result<()>
+```
+
+- **`decimals`** (`u8`): Decimals for the token mint (e.g. `9` for SOL-like tokens, `6` for USDC-like tokens).
+- **`initial_supply`** (`u64`): Atomic units of tokens minted directly to the recipient's Associated Token Account during initialization.
+
+### Using the Devnet CLI Tool
+
+You can create an SPL Token on Solana **Devnet** directly using the built-in CLI script. The script automatically requests a devnet SOL airdrop if your wallet balance is low:
+
+```bash
+# Default: creates a 9-decimal token with 1,000,000 initial supply on Devnet
+npm run create-token
+
+# Customize decimals and initial supply via environment variables
+TOKEN_DECIMALS=6 INITIAL_SUPPLY=5000000000000 npm run create-token
+```
 
 ---
 

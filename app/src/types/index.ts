@@ -43,6 +43,10 @@ export interface Position {
   openedAtSlot: BN;
   openedAt: BN;
   swapRecorded: boolean;
+  surplusThresholdBps: number;
+  safetyBufferBps: number;
+  totalHarvestedUsdc: BN;
+  lastHarvestSlot: BN;
   bump: number;
 }
 
@@ -73,6 +77,15 @@ export interface LiquidatePositionParams {
   minimumCollateralOut: BN;
   targetFeedId: string;
   targetDecimals: number;
+}
+
+export interface CreateTokenParams {
+  decimals: number;
+  initialSupply: BN;
+}
+
+export interface MintTokenParams {
+  amount: BN;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -70,7 +70,7 @@ export class PythClient {
       if (stopped) return;
 
       try {
-        eventSource = await this.hermes.getStreamingPriceUpdates(feedIds);
+        eventSource = await (this.hermes as any).getStreamingPriceUpdates(feedIds);
 
         eventSource.onmessage = async (event: MessageEvent) => {
           try {
