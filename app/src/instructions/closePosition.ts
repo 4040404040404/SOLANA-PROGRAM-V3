@@ -160,7 +160,7 @@ export async function buildClosePositionTx(
     computeUnitLimitMultiple:      1.3,
     tightComputeBudget:            true,
     addressLookupTableAccounts:    altAccounts,
-  });
+  } as any);
 
   const signatures: string[] = [];
   for (const { tx } of versionedTxs) {

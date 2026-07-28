@@ -114,3 +114,36 @@ pub struct HarvestConfigUpdated {
     pub safety_buffer_bps: u16,
     pub timestamp: i64,
 }
+
+#[event]
+pub struct TokenCreated {
+    pub mint: Pubkey,
+    pub authority: Pubkey,
+    pub decimals: u8,
+    pub initial_supply: u64,
+    pub token_account: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct TokenPairCreated {
+    pub mint_a: Pubkey,
+    pub mint_b: Pubkey,
+    pub authority: Pubkey,
+    pub decimals_a: u8,
+    pub initial_supply_a: u64,
+    pub token_account_a: Pubkey,
+    pub decimals_b: u8,
+    pub initial_supply_b: u64,
+    pub token_account_b: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct TokensMinted {
+    pub mint: Pubkey,
+    pub authority: Pubkey,
+    pub token_account: Pubkey,
+    pub amount: u64,
+    pub timestamp: i64,
+}

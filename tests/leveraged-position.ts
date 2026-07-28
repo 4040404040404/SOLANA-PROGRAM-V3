@@ -128,7 +128,7 @@ describe("leveraged-position-protocol", () => {
       .signers([admin])
       .rpc({ commitment: "confirmed" });
 
-    const config = await program.account.protocolConfig.fetch(protocolConfig);
+    const config = await (program.account as any).protocolConfig.fetch(protocolConfig);
     assert.equal(config.admin.toString(), admin.publicKey.toString());
     assert.equal(config.collateralRatioBps, 12_500);
     assert.equal(config.liquidationThresholdBps, 11_000);
@@ -188,7 +188,7 @@ describe("leveraged-position-protocol", () => {
       .signers([admin])
       .rpc({ commitment: "confirmed" });
 
-    const pool = await program.account.poolState.fetch(poolState);
+    const pool = await (program.account as any).poolState.fetch(poolState);
     assert.equal(pool.totalDeposits.toString(), depositAmount.toString());
     assert.equal(pool.totalBorrows.toString(), "0");
 
@@ -341,7 +341,7 @@ describe("leveraged-position-protocol", () => {
       .signers([admin])
       .rpc({ commitment: "confirmed" });
 
-    const config = await program.account.protocolConfig.fetch(protocolConfig);
+    const config = await (program.account as any).protocolConfig.fetch(protocolConfig);
     assert.equal(config.collateralRatioBps, 13_000);
     assert.equal(config.maxLeverageBps, 30_000);
 
@@ -364,7 +364,7 @@ describe("leveraged-position-protocol", () => {
 
   // ── Test 10: Pool state tracks borrows ───────────────────────────────────
   it("pool state correctly tracks available liquidity", async () => {
-    const pool = await program.account.poolState.fetch(poolState);
+    const pool = await (program.account as any).poolState.fetch(poolState);
     const available = pool.totalDeposits.sub(pool.totalBorrows);
     assert.isTrue(available.gte(new BN(0)));
     console.log(

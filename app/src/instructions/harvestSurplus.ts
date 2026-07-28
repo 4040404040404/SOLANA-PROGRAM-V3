@@ -150,7 +150,7 @@ export async function buildHarvestSurplusTx(p: HarvestSurplusTxParams): Promise<
   const txs = await txBuilder.buildVersionedTransactions({
     computeUnitPriceMicroLamports: priorityFeeMicroLamports,
     computeUnitLimitMultiple: 1.3, addressLookupTableAccounts: alts,
-  });
+  } as any);
 
   const sigs: string[] = [];
   for (const { tx } of txs) {

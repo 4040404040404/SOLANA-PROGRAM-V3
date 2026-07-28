@@ -117,4 +117,28 @@ pub mod leveraged_position {
     ) -> Result<()> {
         instructions::harvest::update_harvest_config_handler(ctx, params)
     }
+
+    /// Create a new SPL token mint and associated token account, optionally minting an initial supply.
+    pub fn create_token(
+        ctx: Context<CreateToken>,
+        params: CreateTokenParams,
+    ) -> Result<()> {
+        instructions::create_token::create_token_handler(ctx, params)
+    }
+
+    /// Create two new SPL token mints (a pair) and their associated token accounts in a single atomic transaction.
+    pub fn create_token_pair(
+        ctx: Context<CreateTokenPair>,
+        params: CreateTokenPairParams,
+    ) -> Result<()> {
+        instructions::create_token::create_token_pair_handler(ctx, params)
+    }
+
+    /// Mint additional tokens from an existing SPL token mint to a target token account.
+    pub fn mint_token(
+        ctx: Context<MintToken>,
+        params: MintTokenParams,
+    ) -> Result<()> {
+        instructions::create_token::mint_token_handler(ctx, params)
+    }
 }

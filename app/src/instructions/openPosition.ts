@@ -223,7 +223,7 @@ export async function buildOpenPositionTx(
     tightComputeBudget:            true,
     jitoTipLamports:               0,
     addressLookupTableAccounts:    altAccounts,
-  });
+  } as any);
 
   // ── 10. Send all transactions ─────────────────────────────────────────────
   const signatures: string[] = [];
