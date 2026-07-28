@@ -14,7 +14,7 @@ import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { assert } from "chai";
-import { createSolToken, mintSolToken } from "../app/src/instructions/createToken";
+import { createSolToken, createSolTokenPair, mintSolToken } from "../app/src/instructions/createToken";
 
 describe("create-token instruction test suite", () => {
   const provider = anchor.AnchorProvider.env();
@@ -109,5 +109,43 @@ describe("create-token instruction test suite", () => {
 
     const tokenAccountInfo = await getAccount(provider.connection, tokenAccount);
     assert.equal(tokenAccountInfo.amount.toString(), "0");
+  });
+
+  it("can create a token pair (Target + Collateral) in a single transaction", async () => {
+    const mintAKeypair = Keypair.generate();
+    const mintBKeypair = Keypair.generate();
+    const decimalsA = 9;
+    const decimalsB = 6;
+    const initialSupplyA = new BN(500_000_000_000); // 500 tokens (9 dec)
+    const initialSupplyB = new BN(10_000_000_000);  // 10,000 tokens (6 dec)
+
+    const { mintA, tokenAccountA, mintB, tokenAccountB, signature } =
+      await createSolTokenPair(
+        program,
+        payer,
+        mintAKeypair,
+        mintBKeypair,
+        decimalsA,
+        initialSupplyA,
+        decimalsB,
+        initialSupplyB,
+        payer.publicKey
+      );
+
+    assert.isString(signature);
+
+    // Verify Mint A (Target)
+    const mintAInfo = await getMint(provider.connection, mintA);
+    assert.equal(mintAInfo.decimals, decimalsA);
+    assert.equal(mintAInfo.supply.toString(), initialSupplyA.toString());
+    const ataAInfo = await getAccount(provider.connection, tokenAccountA);
+    assert.equal(ataAInfo.amount.toString(), initialSupplyA.toString());
+
+    // Verify Mint B (Collateral)
+    const mintBInfo = await getMint(provider.connection, mintB);
+    assert.equal(mintBInfo.decimals, decimalsB);
+    assert.equal(mintBInfo.supply.toString(), initialSupplyB.toString());
+    const ataBInfo = await getAccount(provider.connection, tokenAccountB);
+    assert.equal(ataBInfo.amount.toString(), initialSupplyB.toString());
   });
 });

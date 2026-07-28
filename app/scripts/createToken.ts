@@ -73,7 +73,7 @@ async function ensureSolBalance(connection: Connection, walletPubkey: PublicKey)
 
 async function main() {
   console.log("=====================================================");
-  console.log("           Create SOL Token (Devnet CLI)             ");
+  console.log("     Create SOL Token / Pair (Devnet CLI Tool)       ");
   console.log("=====================================================");
   console.log(`RPC Cluster URL: ${RPC_URL}`);
 
@@ -102,59 +102,140 @@ async function main() {
   const idl = JSON.parse(fs.readFileSync(idlPath, "utf-8"));
   const program = new Program(idl, provider);
 
-  // Generate a new keypair for the token Mint
-  const mintKeypair = Keypair.generate();
-  const decimals = Number(process.env.TOKEN_DECIMALS || 9);
-  // Default initial supply: 1,000,000 tokens (scaled by 10^decimals)
-  const initialSupplyRaw = BigInt(
-    process.env.INITIAL_SUPPLY || (1_000_000 * 10 ** decimals).toString()
-  );
-  const initialSupply = new BN(initialSupplyRaw.toString());
+  // Determine whether to create a single token or a pair (defaults to PAIR for protocol testing)
+  const createPair = process.env.CREATE_PAIR !== "false";
 
-  const tokenAccount = getAssociatedTokenAddressSync(
-    mintKeypair.publicKey,
-    payer.publicKey
-  );
+  if (createPair) {
+    console.log("\n── Creating a Token Pair (Target + Collateral) ─────");
+    const mintAKeypair = Keypair.generate(); // Target (e.g. SOL-like long token)
+    const mintBKeypair = Keypair.generate(); // Collateral (e.g. USDC-like token)
 
-  console.log("\n── Configuration ───────────────────────────────────");
-  console.log(`Mint Address:        ${mintKeypair.publicKey.toBase58()}`);
-  console.log(`Decimals:            ${decimals}`);
-  console.log(`Initial Supply:      ${Number(initialSupplyRaw) / 10 ** decimals} tokens`);
-  console.log(`Recipient ATA:       ${tokenAccount.toBase58()}`);
-  console.log("────────────────────────────────────────────────────\n");
+    const decimalsA = Number(process.env.TOKEN_DECIMALS_A || 9);
+    const decimalsB = Number(process.env.TOKEN_DECIMALS_B || 6);
 
-  console.log("🚀 Executing create_token on-chain instruction...");
-
-  try {
-    const signature = await program.methods
-      .createToken({
-        decimals,
-        initialSupply,
-      })
-      .accountsStrict({
-        payer: payer.publicKey,
-        mint: mintKeypair.publicKey,
-        tokenAccount,
-        recipient: payer.publicKey,
-        tokenProgram: TOKEN_PROGRAM_ID,
-        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
-        systemProgram: SystemProgram.programId,
-        rent: SYSVAR_RENT_PUBKEY,
-      })
-      .signers([payer, mintKeypair])
-      .rpc();
-
-    console.log("✅ Token successfully created!");
-    console.log(`Transaction signature: ${signature}`);
-    console.log(
-      `Solana Explorer (Devnet): https://explorer.solana.com/tx/${signature}?cluster=devnet`
+    const initialSupplyA = new BN(
+      process.env.INITIAL_SUPPLY_A || (1_000_000 * 10 ** decimalsA).toString()
     );
-    console.log(
-      `Mint Explorer (Devnet):   https://explorer.solana.com/address/${mintKeypair.publicKey.toBase58()}?cluster=devnet`
+    const initialSupplyB = new BN(
+      process.env.INITIAL_SUPPLY_B || (10_000_000 * 10 ** decimalsB).toString()
     );
-  } catch (error: any) {
-    console.error("❌ Failed to create token:", error);
-    process.exit(1);
+
+    const tokenAccountA = getAssociatedTokenAddressSync(
+      mintAKeypair.publicKey,
+      payer.publicKey
+    );
+    const tokenAccountB = getAssociatedTokenAddressSync(
+      mintBKeypair.publicKey,
+      payer.publicKey
+    );
+
+    console.log(`\n[Token A - Target Mint (Long)]`);
+    console.log(`  Mint Address:  ${mintAKeypair.publicKey.toBase58()}`);
+    console.log(`  Decimals:      ${decimalsA}`);
+    console.log(`  Supply:        ${Number(initialSupplyA) / 10 ** decimalsA} tokens`);
+    console.log(`  ATA Address:   ${tokenAccountA.toBase58()}`);
+
+    console.log(`\n[Token B - Collateral Mint (USDC-like)]`);
+    console.log(`  Mint Address:  ${mintBKeypair.publicKey.toBase58()}`);
+    console.log(`  Decimals:      ${decimalsB}`);
+    console.log(`  Supply:        ${Number(initialSupplyB) / 10 ** decimalsB} tokens`);
+    console.log(`  ATA Address:   ${tokenAccountB.toBase58()}`);
+    console.log("────────────────────────────────────────────────────\n");
+
+    console.log("🚀 Executing create_token_pair on-chain instruction...");
+
+    try {
+      const signature = await program.methods
+        .createTokenPair({
+          decimalsA,
+          initialSupplyA,
+          decimalsB,
+          initialSupplyB,
+        })
+        .accountsStrict({
+          payer: payer.publicKey,
+          mintA: mintAKeypair.publicKey,
+          tokenAccountA,
+          mintB: mintBKeypair.publicKey,
+          tokenAccountB,
+          recipient: payer.publicKey,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+          rent: SYSVAR_RENT_PUBKEY,
+        })
+        .signers([payer, mintAKeypair, mintBKeypair])
+        .rpc();
+
+      console.log("✅ Token Pair successfully created in a single transaction!");
+      console.log(`Transaction signature: ${signature}`);
+      console.log(
+        `Solana Explorer (Devnet): https://explorer.solana.com/tx/${signature}?cluster=devnet`
+      );
+      console.log(
+        `Mint A Explorer (Devnet): https://explorer.solana.com/address/${mintAKeypair.publicKey.toBase58()}?cluster=devnet`
+      );
+      console.log(
+        `Mint B Explorer (Devnet): https://explorer.solana.com/address/${mintBKeypair.publicKey.toBase58()}?cluster=devnet`
+      );
+    } catch (error: any) {
+      console.error("❌ Failed to create token pair:", error);
+      process.exit(1);
+    }
+  } else {
+    // Single Token Mode
+    console.log("\n── Creating a Single SOL Token Mint ───────────────");
+    const mintKeypair = Keypair.generate();
+    const decimals = Number(process.env.TOKEN_DECIMALS || 9);
+    const initialSupplyRaw = BigInt(
+      process.env.INITIAL_SUPPLY || (1_000_000 * 10 ** decimals).toString()
+    );
+    const initialSupply = new BN(initialSupplyRaw.toString());
+
+    const tokenAccount = getAssociatedTokenAddressSync(
+      mintKeypair.publicKey,
+      payer.publicKey
+    );
+
+    console.log(`Mint Address:        ${mintKeypair.publicKey.toBase58()}`);
+    console.log(`Decimals:            ${decimals}`);
+    console.log(`Initial Supply:      ${Number(initialSupplyRaw) / 10 ** decimals} tokens`);
+    console.log(`Recipient ATA:       ${tokenAccount.toBase58()}`);
+    console.log("────────────────────────────────────────────────────\n");
+
+    console.log("🚀 Executing create_token on-chain instruction...");
+
+    try {
+      const signature = await program.methods
+        .createToken({
+          decimals,
+          initialSupply,
+        })
+        .accountsStrict({
+          payer: payer.publicKey,
+          mint: mintKeypair.publicKey,
+          tokenAccount,
+          recipient: payer.publicKey,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+          rent: SYSVAR_RENT_PUBKEY,
+        })
+        .signers([payer, mintKeypair])
+        .rpc();
+
+      console.log("✅ Token successfully created!");
+      console.log(`Transaction signature: ${signature}`);
+      console.log(
+        `Solana Explorer (Devnet): https://explorer.solana.com/tx/${signature}?cluster=devnet`
+      );
+      console.log(
+        `Mint Explorer (Devnet):   https://explorer.solana.com/address/${mintKeypair.publicKey.toBase58()}?cluster=devnet`
+      );
+    } catch (error: any) {
+      console.error("❌ Failed to create token:", error);
+      process.exit(1);
+    }
   }
 }
 

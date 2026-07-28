@@ -84,6 +84,13 @@ export interface CreateTokenParams {
   initialSupply: BN;
 }
 
+export interface CreateTokenPairParams {
+  decimalsA: number;
+  initialSupplyA: BN;
+  decimalsB: number;
+  initialSupplyB: BN;
+}
+
 export interface MintTokenParams {
   amount: BN;
 }

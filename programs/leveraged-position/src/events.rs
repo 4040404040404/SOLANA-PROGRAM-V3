@@ -126,6 +126,20 @@ pub struct TokenCreated {
 }
 
 #[event]
+pub struct TokenPairCreated {
+    pub mint_a: Pubkey,
+    pub mint_b: Pubkey,
+    pub authority: Pubkey,
+    pub decimals_a: u8,
+    pub initial_supply_a: u64,
+    pub token_account_a: Pubkey,
+    pub decimals_b: u8,
+    pub initial_supply_b: u64,
+    pub token_account_b: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
 pub struct TokensMinted {
     pub mint: Pubkey,
     pub authority: Pubkey,

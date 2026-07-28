@@ -396,30 +396,40 @@ Prices with `conf/price > 1%` (100 bps) are rejected. During high volatility, Py
 
 ## Creating & Minting Tokens (Devnet CLI & Anchor On-Chain Instruction)
 
-The protocol program includes on-chain Anchor instructions (`create_token` and `mint_token`) for initializing new SPL Token mints, creating Associated Token Accounts (ATAs), and minting initial or additional token supply.
+The protocol program includes on-chain Anchor instructions (`create_token`, `create_token_pair`, and `mint_token`) for initializing new SPL Token mints, creating Associated Token Accounts (ATAs), and minting initial or additional token supply.
 
-### On-Chain Anchor Instruction
+### On-Chain Anchor Instructions
 
 ```rust
+// Create a single token mint + ATA + initial mint
 pub fn create_token(
     ctx: Context<CreateToken>,
     params: CreateTokenParams,
 ) -> Result<()>
+
+// Create a token pair (e.g., Target Long Token + Collateral Token) in a single atomic tx
+pub fn create_token_pair(
+    ctx: Context<CreateTokenPair>,
+    params: CreateTokenPairParams,
+) -> Result<()>
 ```
 
-- **`decimals`** (`u8`): Decimals for the token mint (e.g. `9` for SOL-like tokens, `6` for USDC-like tokens).
-- **`initial_supply`** (`u64`): Atomic units of tokens minted directly to the recipient's Associated Token Account during initialization.
+- **`decimals` / `decimals_a` / `decimals_b`** (`u8`): Decimals for the token mint (e.g. `9` for SOL-like target tokens, `6` for USDC-like collateral tokens).
+- **`initial_supply` / `initial_supply_a` / `initial_supply_b`** (`u64`): Atomic units of tokens minted directly to the recipient's Associated Token Account during initialization.
 
 ### Using the Devnet CLI Tool
 
-You can create an SPL Token on Solana **Devnet** directly using the built-in CLI script. The script automatically requests a devnet SOL airdrop if your wallet balance is low:
+You can create an SPL Token or a complete Token Pair on Solana **Devnet** directly using the built-in CLI script. The script automatically requests a devnet SOL airdrop if your wallet balance is low:
 
 ```bash
-# Default: creates a 9-decimal token with 1,000,000 initial supply on Devnet
+# Default: creates a complete Token Pair (Target 9-dec token + Collateral 6-dec token) on Devnet
 npm run create-token
 
-# Customize decimals and initial supply via environment variables
-TOKEN_DECIMALS=6 INITIAL_SUPPLY=5000000000000 npm run create-token
+# Create only a single token mint
+CREATE_PAIR=false TOKEN_DECIMALS=9 INITIAL_SUPPLY=1000000000000 npm run create-token
+
+# Customize pair decimals and initial supplies via environment variables
+TOKEN_DECIMALS_A=9 INITIAL_SUPPLY_A=5000000000000 TOKEN_DECIMALS_B=6 INITIAL_SUPPLY_B=10000000000 npm run create-token
 ```
 
 ---
